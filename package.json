@@ -1,0 +1,12 @@
+{
+  "name": "repo-patrol",
+  "version": "1.0.0",
+  "description": "开源项目版本巡检工具",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "node-cron": "^3.0.3"
+  }
+}

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repo Patrol</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- 登录页 -->
+<div id="login-page" class="page">
+  <div class="login-box">
+    <h1>Repo Patrol</h1>
+    <p class="subtitle">开源项目版本巡检工具</p>
+    <div class="form-group">
+      <input type="password" id="login-password" placeholder="请输入访问密码" autofocus>
+    </div>
+    <button id="login-btn" class="btn btn-primary btn-block">登录</button>
+    <div id="login-error" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- 改密页 -->
+<div id="change-pw-page" class="page hidden">
+  <div class="login-box">
+    <h1>修改密码</h1>
+    <p class="subtitle">首次登录请设置新密码</p>
+    <div class="form-group">
+      <input type="password" id="new-pw" placeholder="新密码（至少 8 位）">
+    </div>
+    <div class="form-group">
+      <input type="password" id="confirm-pw" placeholder="确认新密码">
+    </div>
+    <button id="change-pw-btn" class="btn btn-primary btn-block">确认修改</button>
+    <div id="change-pw-error" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="main-page" class="page hidden">
+  <header>
+    <div class="header-title">Repo Patrol</div>
+    <button id="logout-btn" class="btn btn-ghost">退出</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="report">巡检报告</button>
+    <button class="tab-btn" data-tab="projects">项目管理</button>
+    <button class="tab-btn" data-tab="settings">设置</button>
+  </div>
+
+  <!-- Tab: 巡检报告 -->
+  <div id="tab-report" class="tab-content active">
+    <div class="report-header">
+      <div id="report-meta" class="report-meta">暂无巡检记录</div>
+      <button id="patrol-btn" class="btn btn-primary">立即巡检</button>
+    </div>
+    <div id="patrol-status-bar" class="status-bar hidden">
+      <span class="spinner"></span> 巡检进行中，请稍候...
+    </div>
+    <div id="report-content" class="report-body">
+      <p class="placeholder-text">点击「立即巡检」开始检测各项目版本</p>
+    </div>
+  </div>
+
+  <!-- Tab: 项目管理 -->
+  <div id="tab-projects" class="tab-content hidden">
+    <div class="section-header">
+      <h2>项目列表</h2>
+      <div class="btn-group">
+        <a href="/api/template" download="patrol-template.md" class="btn btn-ghost">下载模板</a>
+        <button id="import-btn" class="btn btn-ghost">从巡检单导入</button>
+        <button id="add-project-btn" class="btn btn-primary">添加项目</button>
+      </div>
+    </div>
+    <div id="projects-list"></div>
+  </div>
+
+  <!-- Tab: 设置 -->
+  <div id="tab-settings" class="tab-content hidden">
+
+    <!-- AI 配置 -->
+    <div class="settings-section">
+      <h2>AI 配置</h2>
+      <div class="form-group">
+        <label>Base URL</label>
+        <input type="text" id="ai-base-url" placeholder="https://api.openai.com/v1">
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="ai-api-key" placeholder="sk-...">
+      </div>
+      <div class="form-group">
+        <label>模型</label>
+        <div class="input-row">
+          <select id="ai-model-select"><option value="">-- 先拉取模型列表 --</option></select>
+          <button id="fetch-models-btn" class="btn btn-ghost">拉取模型</button>
+        </div>
+      </div>
+      <button id="save-ai-btn" class="btn btn-primary">保存 AI 配置</button>
+      <span id="ai-save-msg" class="save-msg"></span>
+    </div>
+
+    <!-- 通知配置 -->
+    <div class="settings-section">
+      <h2>通知配置</h2>
+      <div class="form-group">
+        <label>通知渠道</label>
+        <select id="notify-provider">
+          <option value="off">关闭</option>
+          <option value="feishu">飞书 Webhook</option>
+          <option value="telegram">Telegram Bot</option>
+          <option value="pushplus">PushPlus</option>
+          <option value="serverchan">Server酱</option>
+          <option value="qqbot">Qmsg (QQ)</option>
+        </select>
+      </div>
+      <div id="notify-feishu" class="notify-fields hidden">
+        <div class="form-group">
+          <label>Webhook URL</label>
+          <input type="text" id="feishu-webhook" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/...">
+        </div>
+      </div>
+      <div id="notify-telegram" class="notify-fields hidden">
+        <div class="form-group">
+          <label>Bot Token</label>
+          <input type="password" id="telegram-token" placeholder="1234567890:AAF...">
+        </div>
+        <div class="form-group">
+          <label>Chat ID</label>
+          <input type="text" id="telegram-chatid" placeholder="-1001234567890">
+        </div>
+      </div>
+      <div id="notify-pushplus" class="notify-fields hidden">
+        <div class="form-group">
+          <label>Token</label>
+          <input type="password" id="pushplus-token" placeholder="PushPlus Token">
+        </div>
+      </div>
+      <div id="notify-serverchan" class="notify-fields hidden">
+        <div class="form-group">
+          <label>Send Key</label>
+          <input type="password" id="serverchan-key" placeholder="SCT...">
+        </div>
+      </div>
+      <div id="notify-qqbot" class="notify-fields hidden">
+        <div class="form-group">
+          <label>Qmsg Key</label>
+          <input type="password" id="qqbot-key" placeholder="Qmsg Key">
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="save-notify-btn" class="btn btn-primary">保存通知配置</button>
+        <button id="test-notify-btn" class="btn btn-ghost">发送测试</button>
+      </div>
+      <span id="notify-save-msg" class="save-msg"></span>
+    </div>
+
+    <!-- 定时计划 -->
+    <div class="settings-section">
+      <h2>定时巡检</h2>
+      <div class="form-group">
+        <label>巡检频率</label>
+        <div class="schedule-picker">
+          <span class="schedule-text">每</span>
+          <select id="schedule-interval">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+            <option value="12">12</option>
+          </select>
+          <select id="schedule-unit">
+            <option value="hour">小时</option>
+            <option value="day">天</option>
+            <option value="week">周</option>
+          </select>
+          <span id="schedule-day-wrap" class="schedule-inline hidden">
+            <span class="schedule-text">的</span>
+            <select id="schedule-weekday">
+              <option value="1">周一</option>
+              <option value="2">周二</option>
+              <option value="3">周三</option>
+              <option value="4">周四</option>
+              <option value="5">周五</option>
+              <option value="6">周六</option>
+              <option value="0">周日</option>
+            </select>
+          </span>
+          <span id="schedule-hour-wrap" class="schedule-inline">
+            <span id="schedule-at-text" class="schedule-text">上午</span>
+            <select id="schedule-hour">
+              <option value="0">0 时</option>
+              <option value="1">1 时</option>
+              <option value="2">2 时</option>
+              <option value="3">3 时</option>
+              <option value="4">4 时</option>
+              <option value="5">5 时</option>
+              <option value="6">6 时</option>
+              <option value="7">7 时</option>
+              <option value="8">8 时</option>
+              <option value="9" selected>9 时</option>
+              <option value="10">10 时</option>
+              <option value="11">11 时</option>
+              <option value="12">12 时</option>
+              <option value="13">13 时</option>
+              <option value="14">14 时</option>
+              <option value="15">15 时</option>
+              <option value="16">16 时</option>
+              <option value="17">17 时</option>
+              <option value="18">18 时</option>
+              <option value="19">19 时</option>
+              <option value="20">20 时</option>
+              <option value="21">21 时</option>
+              <option value="22">22 时</option>
+              <option value="23">23 时</option>
+            </select>
+            <span class="schedule-text">执行</span>
+          </span>
+        </div>
+        <div class="schedule-preview">预览：<code id="schedule-cron-preview"></code></div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="schedule-enabled"> 启用定时巡检
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="schedule-notify-clean"> 无更新时也发送简报
+        </label>
+      </div>
+      <button id="save-schedule-btn" class="btn btn-primary">保存定时设置</button>
+      <span id="schedule-save-msg" class="save-msg"></span>
+    </div>
+
+    <!-- 修改密码 -->
+    <div class="settings-section">
+      <h2>修改密码</h2>
+      <div class="form-group">
+        <input type="password" id="settings-new-pw" placeholder="新密码（至少 8 位）">
+      </div>
+      <div class="form-group">
+        <input type="password" id="settings-confirm-pw" placeholder="确认新密码">
+      </div>
+      <button id="settings-change-pw-btn" class="btn btn-primary">修改密码</button>
+      <span id="pw-save-msg" class="save-msg"></span>
+    </div>
+  </div>
+</div>
+
+<!-- 项目编辑弹窗 -->
+<div id="project-modal" class="modal hidden">
+  <div class="modal-box">
+    <h2 id="modal-title">添加项目</h2>
+    <div class="form-group">
+      <label>ID（唯一标识）</label>
+      <input type="text" id="proj-id" placeholder="my-project">
+    </div>
+    <div class="form-group">
+      <label>项目名称</label>
+      <input type="text" id="proj-name" placeholder="My Project">
+    </div>
+    <div class="form-group">
+      <label>类型</label>
+      <select id="proj-type">
+        <option value="binary">binary（二进制，执行命令取版本）</option>
+        <option value="docker">docker（对比镜像 digest）</option>
+        <option value="git-release">git-release（对比 Release tag）</option>
+        <option value="git-commit">git-commit（对比最新 commit）</option>
+        <option value="system">system（系统包，同 binary）</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>GitHub 仓库（owner/repo）</label>
+      <input type="text" id="proj-repo" placeholder="owner/repo">
+    </div>
+    <div class="form-group" id="modal-versioncmd-group">
+      <label>版本检测命令（binary/system 必填）</label>
+      <input type="text" id="proj-versioncmd" placeholder="/usr/bin/app --version | grep -oE 'v[0-9.]+'">
+    </div>
+    <div class="form-group" id="modal-localpath-group">
+      <label>本地路径（git-release/git-commit 必填）</label>
+      <input type="text" id="proj-localpath" placeholder="/home/cc-dan/cc/myproject">
+    </div>
+    <div class="form-group" id="modal-image-group">
+      <label>Docker 镜像（docker 必填）</label>
+      <input type="text" id="proj-image" placeholder="ghcr.io/owner/repo:latest">
+    </div>
+    <div class="form-group" id="modal-registry-group">
+      <label>Registry</label>
+      <select id="proj-registry">
+        <option value="dockerhub">Docker Hub</option>
+        <option value="ghcr.io">GitHub Container Registry (ghcr.io)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button id="modal-cancel-btn" class="btn btn-ghost">取消</button>
+      <button id="modal-save-btn" class="btn btn-primary">保存</button>
+    </div>
+    <div id="modal-error" class="error-msg"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
